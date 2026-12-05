@@ -19,6 +19,7 @@ jobs:
       - name: Test protocol and validate entitlements
         run: |
           swift test
+          python3 -m unittest discover -s scripts -p 'test_*.py'
           plutil -lint Driver/Info.plist Driver/ESPFlashUSB.entitlements App/ESPFlash.entitlements
       - name: Generate projects
         run: |
