@@ -7,7 +7,7 @@
     <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
     <key>CFBundlePackageType</key><string>DEXT</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleVersion</key><string>2</string>
     <key>IOKitPersonalities</key>
     <dict>
         <key>Espressif CDC Data Probe</key>
@@ -24,6 +24,11 @@
             <key>bConfigurationValue</key><integer>1</integer>
             <key>bInterfaceNumber</key><integer>1</integer>
             <key>bInterfaceClass</key><integer>10</integer>
+            <key>UserClientProperties</key>
+            <dict>
+                <key>IOClass</key><string>IOUserUserClient</string>
+                <key>IOUserClass</key><string>ESPFlashUserClient</string>
+            </dict>
         </dict>
     </dict>
 </dict>
