@@ -8,8 +8,10 @@ struct ESPFlashApp: App {
 }
 
 struct DiagnosticsView: View {
+    @State private var inDownloadMode = false
+    @State private var runningSync = false
     @State private var hardwareLog = "Not checked"
-    @State private var log = "USB driver not implemented. Offline test only."
+    @State private var log = "ROM not checked."
 
     var body: some View {
         NavigationStack {
@@ -21,18 +23,22 @@ struct DiagnosticsView: View {
                     LabeledContent("Hardware", value: hardwareLog)
                 }
                 Section("Driver diagnostics") {
-                    Button("Check driver connection") { checkDriver() }
+                    Button("Check driver connection") { checkDriver() }.disabled(runningSync)
                     Text("Requires an installed, enabled, signed USB driver. A successful check is an IPC ping, not ROM communication.")
                         .font(.footnote)
                 }
                 Section("Protocol diagnostics") {
+                    Toggle("Board is in ROM download mode", isOn: $inDownloadMode)
+                    Button("Send real ROM SYNC") { runRealSync() }
+                        .disabled(!inDownloadMode || runningSync)
                     Button("Run simulated ROM SYNC") { runSimulation() }
+                        .disabled(runningSync)
                     Text(log)
                         .font(.system(.footnote, design: .monospaced))
                         .textSelection(.enabled)
                 }
                 Section("Safety") {
-                    Text("No USB data transfers, flash erase or flash write are enabled in this prototype.")
+                    Text("Only the fixed ROM SYNC command is enabled. Flash erase, writes and arbitrary USB commands are disabled.")
                 }
             }
             .navigationTitle("ESPFlash")
@@ -50,6 +56,37 @@ struct DiagnosticsView: View {
         case 2: hardwareLog = "Cannot open driver: " + code
         case 3: hardwareLog = "IPC call failed: " + code
         default: hardwareLog = "Unexpected driver response"
+        }
+    }
+
+    private func runRealSync() {
+        runningSync = true
+        log = "Sending fixed ROM SYNC..."
+        DispatchQueue.global(qos: .userInitiated).async {
+            var bytes = [UInt8](repeating: 0, count: 512)
+            var count = bytes.count
+            var osStatus: Int32 = 0
+            let result = bytes.withUnsafeMutableBufferPointer {
+                espflash_sync($0.baseAddress, &count, &osStatus)
+            }
+            let message: String
+            if result != 0 || count < 1 || count > bytes.count {
+                message = "REAL USB SYNC failed: stage \(result), OS status " +
+                    String(format: "0x%08X", UInt32(bitPattern: osStatus))
+            } else {
+                let rx = Array(bytes.prefix(count))
+                var decoder = SLIP.Decoder()
+                let frames = decoder.feed(rx)
+                let valid = frames.contains { (try? ROMProtocol.validateSyncResponse($0)) != nil }
+                let hex = rx.map { String(format: "%02X", Int($0)) }.joined(separator: " ")
+                message = (valid ? "REAL USB: valid ROM SYNC response" :
+                    "REAL USB: bytes received; no valid ROM SYNC frame") + "\nRX: " + hex
+            }
+            DispatchQueue.main.async {
+                log = message
+                runningSync = false
+                inDownloadMode = false
+            }
         }
     }
 
