@@ -1,4 +1,5 @@
 #include "ESPFlashUSB.h"
+#include <DriverKit/IOUserClient.h>
 #include <DriverKit/IOLib.h>
 #include <USBDriverKit/USBDriverKit.h>
 #include <os/log.h>
@@ -43,5 +44,23 @@ kern_return_t IMPL(ESPFlashUSB, Start)
     // No data was sent; no reset, line state, flash, or register commands are issued.
     os_log(OS_LOG_DEFAULT, "ESPFlashUSB: serial interface probe passed; no data transfers");
     RegisterService();
+    return kIOReturnSuccess;
+}
+
+kern_return_t IMPL(ESPFlashUSB, NewUserClient)
+{
+    if (type != 0 || !userClient) return kIOReturnBadArgument;
+    *userClient = nullptr;
+    IOService *service = nullptr;
+    kern_return_t status = Create(this, "UserClientProperties", &service);
+    if (status != kIOReturnSuccess || !service) {
+        return status == kIOReturnSuccess ? kIOReturnError : status;
+    }
+    auto *client = OSDynamicCast(IOUserClient, service);
+    if (!client) {
+        service->release();
+        return kIOReturnError;
+    }
+    *userClient = client;
     return kIOReturnSuccess;
 }
