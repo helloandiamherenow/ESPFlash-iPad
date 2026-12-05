@@ -1,10 +1,12 @@
 #ifndef ESPFlashUSB_iig
 #define ESPFlashUSB_iig
 #include <DriverKit/IOService.iig>
+#include <DriverKit/IOUserClient.iig>
 
-// Initial hardware probe: no user client and no USB data transfers.
+// Initial hardware probe: user-client ping only; no USB data transfers.
 class ESPFlashUSB : public IOService {
 public:
     virtual kern_return_t Start(IOService *provider) override;
+    virtual kern_return_t NewUserClient(uint32_t type, IOUserClient **userClient) override;
 };
 #endif
