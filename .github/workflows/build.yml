@@ -1,0 +1,29 @@
+name: ESPFlash iPad Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  toolchain:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check macOS
+        run: sw_vers
+      - name: Check Xcode
+        run: xcodebuild -version
+      - name: List available SDKs
+        run: xcodebuild -showsdks
+      - name: Verify iPadOS SDK
+        run: xcrun --sdk iphoneos --show-sdk-path
+      - name: Verify DriverKit SDK
+        run: xcrun --sdk driverkit --show-sdk-path
+      - name: Check Swift compiler
+        run: swift --version
+      - name: Environment ready
+        run: echo "ESPFlash build environment ready"
