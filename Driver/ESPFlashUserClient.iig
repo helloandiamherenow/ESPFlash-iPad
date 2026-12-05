@@ -1,0 +1,12 @@
+#ifndef ESPFlashUserClient_iig
+#define ESPFlashUserClient_iig
+#include <DriverKit/IOUserClient.iig>
+
+class ESPFlashUserClient : public IOUserClient {
+public:
+    virtual kern_return_t ExternalMethod(uint64_t selector,
+        IOUserClientMethodArguments *arguments,
+        const IOUserClientMethodDispatch *dispatch,
+        OSObject *target, void *reference) override;
+};
+#endif
