@@ -1,0 +1,41 @@
+name: DriverKit probe CI
+on:
+  push:
+    branches: [phase1-diagnostics, main]
+    paths:
+      - 'Driver/**'
+      - 'driver-project.yml'
+      - '.github/workflows/driver-probe.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Driver/**'
+      - 'driver-project.yml'
+      - '.github/workflows/driver-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate matching and entitlement property lists
+        run: plutil -lint Driver/Info.plist Driver/ESPFlashUSB.entitlements
+      - name: Inspect DriverKit SDK
+        run: xcrun --sdk driverkit --show-sdk-path
+      - name: Generate driver project
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec driver-project.yml
+      - name: Compile unsigned arm64 DriverKit extension
+        run: |
+          set -o pipefail
+          xcodebuild -project ESPFlashDriverProbe.xcodeproj -scheme ESPFlashUSB -configuration Debug -sdk driverkit -arch arm64 -derivedDataPath driver-build CODE_SIGNING_ALLOWED=NO build
+      - name: Upload unsigned driver
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-driver-probe
+          path: driver-build/Build/Products/Debug*/**/*.dext
+          if-no-files-found: error

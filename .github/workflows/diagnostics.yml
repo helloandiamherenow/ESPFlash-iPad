@@ -1,0 +1,31 @@
+name: Diagnostics prototype CI
+on:
+  push:
+    branches: [main, phase1-diagnostics]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test ROM protocol
+        run: swift test
+      - name: Install project generator
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Compile unsigned iPadOS prototype
+        run: |
+          set -o pipefail
+          xcodebuild -project ESPFlash.xcodeproj -scheme ESPFlash -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Upload unsigned application for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ESPFlash
+          path: build/Build/Products/Debug-iphoneos/ESPFlash.app
+          if-no-files-found: error

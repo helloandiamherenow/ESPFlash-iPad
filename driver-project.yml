@@ -1,0 +1,28 @@
+name: ESPFlashDriverProbe
+targets:
+  ESPFlashUSB:
+    type: driver-extension
+    platform: macOS
+    sources:
+      - path: Driver
+        excludes: ["Info.plist", "*.entitlements"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.espflash.ipad.driver
+        PRODUCT_NAME: org.espflash.ipad.driver
+        SDKROOT: driverkit
+        SUPPORTED_PLATFORMS: driverkit
+        DRIVERKIT_DEPLOYMENT_TARGET: "22.0"
+        ARCHS: arm64
+        INFOPLIST_FILE: Driver/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Driver/ESPFlashUSB.entitlements
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+    dependencies:
+      - sdk: DriverKit.framework
+      - sdk: USBDriverKit.framework
+schemes:
+  ESPFlashUSB:
+    build:
+      targets:
+        ESPFlashUSB: all

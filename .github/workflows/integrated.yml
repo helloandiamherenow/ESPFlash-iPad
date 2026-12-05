@@ -1,0 +1,56 @@
+name: Integrated iPad diagnostic build
+on:
+  push:
+    branches: [phase1-diagnostics, main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: integrated-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test protocol and validate entitlements
+        run: |
+          swift test
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          plutil -lint Driver/Info.plist Driver/ESPFlashUSB.entitlements App/ESPFlash.entitlements
+      - name: Generate projects
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodegen generate --spec driver-project.yml
+      - name: Compile app and driver separately
+        run: |
+          set -euo pipefail
+          xcodebuild -project ESPFlashDriverProbe.xcodeproj -scheme ESPFlashUSB -configuration Debug -sdk driverkit -arch arm64 -derivedDataPath driver-build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project ESPFlash.xcodeproj -scheme ESPFlash -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath app-build CODE_SIGNING_ALLOWED=NO build
+      - name: Assemble and verify unsigned bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="app-build/Build/Products/Debug-iphoneos/ESPFlash.app"
+          driver="$(find driver-build/Build/Products -type d -name org.espflash.ipad.driver.dext -print -quit)"
+          test -n "$driver"
+          test -d "$app"
+          mkdir -p "$app/SystemExtensions"
+          ditto "$driver" "$app/SystemExtensions/org.espflash.ipad.driver.dext"
+          embedded="$app/SystemExtensions/org.espflash.ipad.driver.dext"
+          test -d "$embedded"
+          driver_plist="$embedded/Info.plist"
+          if [ ! -f "$driver_plist" ]; then driver_plist="$embedded/Contents/Info.plist"; fi
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$driver_plist")" = "org.espflash.ipad.driver"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "org.espflash.ipad"
+          echo "Unsigned bundle assembled; not installable on iPadOS."
+          ditto -c -k --keepParent "$app" ESPFlash-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ESPFlash-integrated-unsigned
+          path: ESPFlash-unsigned.zip
+          if-no-files-found: error

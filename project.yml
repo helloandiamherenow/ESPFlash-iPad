@@ -1,0 +1,31 @@
+name: ESPFlash
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  ESPFlash:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["*.entitlements"]
+      - Sources/ESPFlashCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.espflash.ipad
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: ESPFlash
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "2"
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: App/DriverBridge.h
+        CODE_SIGN_ENTITLEMENTS: App/ESPFlash.entitlements
+        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "0.1"
+    dependencies:
+      - sdk: IOKit.framework
+schemes:
+  ESPFlash:
+    build:
+      targets:
+        ESPFlash: all
